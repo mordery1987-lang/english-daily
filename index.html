@@ -90,12 +90,13 @@ function finish(){const Q=S.qs,n=Q.length,f=Q.filter(q=>q.first).length,fin=Q.fi
   bad.length?`❌ טעויות (${bad.length}):`:"🎉 אין טעויות היום!",
   ...bad.map((q,i)=>`\n${i+1}) ${q.sec==="g"?"דקדוק":"הבנת הנקרא"} · ${q.topic}\nשאלה: ${q.q}\nענתה: ${q.att.join(" ← ")}${q.ok?" (תוקן)":" (לא תוקן)"}\nנכון: ${q.a}\nהסבר: ${q.ex}`),
   ...(bad.length?[L,`💡 לחיזוק: ${worst[0]}`]:[])].join("\n");
- $("#rep").innerHTML=`<div class="c"><h2>🎉 סיימת!</h2><p>${fin} מתוך ${n} נכונות (${f} בניסיון ראשון)</p><b>הדוח להורה</b><pre id="rp"></pre><label class="m">מספר וואטסאפ של ההורה עם קידומת מדינה (נשמר במכשיר)</label><input id="pn" inputmode="numeric" placeholder="9725XXXXXXXX"><a id="wa" class="btn" target="_blank" rel="noopener">📲 שליחת הדוח בוואטסאפ</a><p class="m">בלחיצה נפתח וואטסאפ עם הדוח מוכן, ורק צריך ללחוץ שליחה.</p></div>`;
- $("#rp").textContent=text;const pn=$("#pn");pn.value=store.get("pn","");
- const up=()=>{store.set("pn",pn.value);$("#wa").href="https://wa.me/"+pn.value.replace(/\D/g,"")+"?text="+encodeURIComponent(text)};pn.oninput=up;up();
+ $("#rep").innerHTML=`<div class="c"><h2>🎉 סיימת!</h2><p>${fin} מתוך ${n} נכונות (${f} בניסיון ראשון)</p><b>הדוח להורים</b><pre id="rp"></pre><p class="m">בלחיצה נפתח וואטסאפ עם הדוח מוכן, ורק צריך ללחוץ שליחה. שלחי לשניהם:</p><a id="wa" class="btn" target="_blank" rel="noopener">📲 שליחה לאבא</a><a id="wb" class="btn" target="_blank" rel="noopener">📲 שליחה לאמא</a><details><summary class="m">מספרי וואטסאפ (נשמרים במכשיר)</summary><label class="m">אבא</label><input id="pn" inputmode="numeric" placeholder="9725XXXXXXXX"><label class="m">אמא</label><input id="pm" inputmode="numeric" placeholder="9725XXXXXXXX"></details></div>`;
+ $("#rp").textContent=text;
+ const bind=(i,w,k)=>{const el=$(i);el.value=store.get(k,"");const up=()=>{store.set(k,el.value);$(w).href="https://wa.me/"+el.value.replace(/\D/g,"")+"?text="+encodeURIComponent(text)};el.oninput=up;up()};
+ bind("#pn","#wa","pn");bind("#pm","#wb","pm");
  $("#rep").scrollIntoView({behavior:"smooth"})}
 
-const pq=new URLSearchParams(location.search).get("p");if(pq)store.set("pn",pq);
+const U=new URLSearchParams(location.search);[["p","pn"],["m","pm"]].forEach(([a,b])=>{const v=U.get(a);if(v)store.set(b,v)});
 S={qs:build(),ph:1,t0:Date.now()};
 const box=i=>`<div class="c" id="q${i}"></div>`;
 app.innerHTML=`<div class="c"><h1>🎒 תרגול אנגלית יומי</h1><p class="m">${new Date().toLocaleDateString("he-IL")} · 14 שאלות אמריקאיות · בחרי תשובה בכל שאלה ולחצי בדיקה בסוף העמוד</p></div><h2>דקדוק</h2>${S.qs.slice(0,8).map((q,i)=>box(i)).join("")}<h2>הבנת הנקרא</h2><div class="c en"><b>${P.t}</b><p>${P.x}</p></div>${S.qs.slice(8).map((q,i)=>box(i+8)).join("")}<p id="msg" class="bad"></p><button class="p" id="chk">בדיקה</button><div id="rep"></div>`;
