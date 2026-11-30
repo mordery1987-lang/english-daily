@@ -11,15 +11,18 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:17px system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
 .w{max-width:560px;margin:0 auto;padding:16px}
-.c{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:12px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px}
 button,.btn{display:block;box-sizing:border-box;width:100%;margin-top:8px;padding:12px 14px;font:inherit;text-align:center;text-decoration:none;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:12px;cursor:pointer}
+button:disabled{opacity:1;cursor:default}
 button.p,.btn{background:var(--pr);border-color:var(--pr);color:#fff}
+button.sel{border-color:var(--pr);outline:2px solid var(--pr)}
+button.good{background:rgba(22,163,74,.2);border-color:var(--ok)}
+button.no{background:rgba(220,38,38,.15);border-color:var(--bad)}
 input{box-sizing:border-box;width:100%;padding:12px;font:inherit;direction:ltr;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:12px}
-.en{direction:ltr;text-align:left}.big{font-size:21px;margin-bottom:10px}
+.en{direction:ltr;text-align:left}.big{font-size:20px;margin:4px 0 6px}
 .m{color:var(--mu);font-size:14px}.ok{color:var(--ok)}.bad{color:var(--bad)}
-.bar{height:6px;background:var(--bd);border-radius:3px;margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--pr);border-radius:3px}
 pre{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--bg);padding:10px;border-radius:10px}
-h1,h2{margin:0 0 8px}
+h1,h2{margin:0 0 8px}h2{font-size:19px;margin-top:18px}
 </style>
 </head>
 <body><div class="w" id="app"></div>
@@ -29,6 +32,7 @@ const today=new Date().toISOString().slice(0,10);
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function rng(s){let h=0;for(const c of s)h=Math.imul(31,h)+c.charCodeAt(0)|0;return()=>{h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);h^=h>>>15;return(h>>>0)/4294967296}}
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const sh=(r,a)=>a.map(x=>[r(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();
 
@@ -38,58 +42,62 @@ const HV=[["I","have"],["She","has"],["He","has"],["We","have"],["They","have"],
 const HVO=["a new pencil case","two sisters","a red bike","a big garden","many books","a blue school bag","a long tail","two balls"];
 const R=[
 {t:"My Friend Emma",x:"My name is Maya. I am ten years old. Emma is my best friend. She is eleven years old. Emma has a small white dog. Its name is Snow. I have two cats. They are black and white. After school, Emma and I play in the park.",
- q:[["How old is Maya?",["Nine","Ten","Eleven"],"Ten"],["What pet does Emma have?",["A dog","A cat","A bird"],"A dog"],["What color are Maya’s cats?",["Brown","White and brown","Black and white"],"Black and white"]],
- o:[["Who is Maya’s best friend?","Emma",["emma"]],["What is the name of Emma’s dog?","Snow",["snow"]],["Where do Maya and Emma play after school?","In the park",["park"]]]},
+ q:[["How old is Maya?",["Nine","Ten","Eleven"],"Ten"],["What pet does Emma have?",["A dog","A cat","A bird"],"A dog"],["What color are Maya’s cats?",["Brown","White and brown","Black and white"],"Black and white"],["Who is Maya’s best friend?",["Snow","Emma","Dana"],"Emma"],["What is the name of Emma’s dog?",["Snow","Max","Cookie"],"Snow"],["Where do Maya and Emma play after school?",["At home","In the park","In the classroom"],"In the park"]]},
 {t:"Our Pet Rabbit",x:"I am Danny. I am nine years old. My family has a pet rabbit. Its name is Cookie. Cookie is white and has long ears. It is in the garden every morning. My sister and I give it a carrot after school.",
- q:[["What is the rabbit’s name?",["Cookie","Snow","Carrot"],"Cookie"],["What color is the rabbit?",["Black","White","Brown"],"White"],["Where is the rabbit every morning?",["In the house","In the garden","At school"],"In the garden"]],
- o:[["How old is Danny?","Nine",["nine","9"]],["What does Danny give the rabbit?","A carrot",["carrot"]],["Who gives the rabbit a carrot?","Danny and his sister",["sister"]]]},
+ q:[["What is the rabbit’s name?",["Cookie","Snow","Carrot"],"Cookie"],["What color is the rabbit?",["Black","White","Brown"],"White"],["Where is the rabbit every morning?",["In the house","In the garden","At school"],"In the garden"],["How old is Danny?",["Eight","Nine","Ten"],"Nine"],["What does Danny give the rabbit?",["A carrot","An apple","A ball"],"A carrot"],["Who gives the rabbit a carrot?",["Danny and his sister","Danny and his teacher","Only his mother"],"Danny and his sister"]]},
 {t:"At the Park",x:"It is Saturday. Tom and Sally are at the park. They have a red ball and a blue kite. The weather is sunny and warm. Sally is happy because the kite is high in the sky. Their dog Max is under a big tree.",
- q:[["What day is it?",["Friday","Saturday","Sunday"],"Saturday"],["What color is the ball?",["Red","Blue","Green"],"Red"],["Where is Max?",["Under a tree","In the car","At home"],"Under a tree"]],
- o:[["Who is at the park?","Tom and Sally",["tom","sally"]],["What is the weather like?","Sunny and warm",["sunny","warm"]],["What is the name of the dog?","Max",["max"]]]}];
+ q:[["What day is it?",["Friday","Saturday","Sunday"],"Saturday"],["What color is the ball?",["Red","Blue","Green"],"Red"],["Where is Max?",["Under a tree","In the car","At home"],"Under a tree"],["Who is at the park?",["Tom and Sally","Dana and Yossi","Maya and Emma"],"Tom and Sally"],["What is the weather like?",["Cold and rainy","Sunny and warm","Windy and cold"],"Sunny and warm"],["What is the name of the dog?",["Snow","Cookie","Max"],"Max"]]}];
+let P;
 
 function mk(r,t){const be=t==="am/is/are",[s,a]=pick(r,be?BE:HV),rest=pick(r,be?BEP:HVO);
- return{sec:"g",type:"fill",topic:t,q:`${s} ______ ${rest}.`,a,hint:be?"חשבי: על מי מדברים? I, יחיד או רבים?":"חשבי: האם הנושא הוא he / she / it (יחיד)?",
+ return{sec:"g",topic:t,q:`${s} ______ ${rest}.`,o:be?["am","is","are"]:["have","has"],a,att:[],hint:be?"חשבי: על מי מדברים? I, יחיד או רבים?":"חשבי: האם הנושא הוא he / she / it (יחיד)?",
  ex:be?"עם I משתמשים ב-am, עם he / she / it ויחיד ב-is, ועם we / you / they ורבים ב-are.":"עם he / she / it ויחיד משתמשים ב-has, ועם I / we / you / they ורבים ב-have."}}
 
 function build(){const r=rng(today),cut=Date.now()-12096e5,cnt={},T=["am/is/are","have/has"];
  store.get("hist",[]).filter(h=>h.ts>cut).forEach(h=>h.res.forEach(x=>{if(!x.first)cnt[x.topic]=(cnt[x.topic]||0)+1}));
  const a=cnt[T[0]]||0,b=cnt[T[1]]||0,weak=a>b?T[0]:b>a?T[1]:null,qs=[];
  for(let k=0;k<8;k++)qs.push(mk(r,weak?(k<6?weak:T.find(x=>x!==weak)):T[k%2]));
- const p=R[Math.floor(Date.now()/864e5)%R.length];
- p.q.forEach(([q,o,a])=>qs.push({sec:"r",type:"mcq",topic:"הבנת הנקרא",q,o,a,p,hint:"קראי שוב את הקטע ובדקי איפה כתוב על זה.",ex:"התשובה נמצאת בקטע."}));
- p.o.forEach(([q,a,k])=>qs.push({sec:"r",type:"open",topic:"הבנת הנקרא",q,a,k,p,hint:"חפשי את התשובה בקטע וכתבי אותה באנגלית.",ex:"התשובה נמצאת בקטע."}));
+ P=R[Math.floor(Date.now()/864e5)%R.length];
+ P.q.forEach(([q,o,a])=>qs.push({sec:"r",topic:"הבנת הנקרא",q,o:sh(r,o),a,att:[],hint:"קראי שוב את הקטע ובדקי איפה כתוב על זה.",ex:"התשובה נמצאת בקטע: "+P.t+"."}));
  return qs}
 
-const chk=(q,v)=>q.type==="open"?q.k.some(k=>norm(v).includes(k)):norm(v)===norm(q.a);
 let S;
-function home(){app.innerHTML=`<div class="c"><h1>🎒 תרגול אנגלית יומי</h1><p class="m">שאלון ליום ${today} · 14 שאלות · דקדוק והבנת הנקרא</p><button class="p" id="st">מתחילים</button></div>`;
- $("#st").onclick=()=>{S={qs:build(),i:0,cur:[],res:[],t0:Date.now()};show()}}
+function fillQ(i){const q=S.qs[i],e=$("#q"+i),fin=S.ph===3;
+ let h=`<div class="m">שאלה ${i+1} מתוך ${S.qs.length}</div><div class="en big">${esc(q.q)}</div>`;
+ h+=q.o.map((o,k)=>{let c="en";if(q.sel===o&&!fin)c+=" sel";
+  if(fin){if(norm(o)===norm(q.a))c+=" good";else if(q.att.includes(o))c+=" no"}else if(q.locked&&norm(o)===norm(q.a))c+=" good";
+  return `<button class="${c}" data-k="${k}"${q.locked||fin?" disabled":""}>${esc(o)}</button>`}).join("");
+ if(S.ph===2&&q.wrong&&!q.locked)h+=`<p class="bad">🤔 לא בדיוק. רמז: ${q.hint} נסי שוב.</p>`;
+ if(fin)h+=q.ok?`<p class="ok">${q.first?"✅ נכון":"✅ נכון אחרי תיקון"}</p>`:`<p class="bad">❌ התשובה הנכונה: <b>${esc(q.a)}</b></p><p class="m">💡 ${q.ex}</p>`;
+ e.innerHTML=h;e.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{q.sel=q.o[b.dataset.k];fillQ(i)})}
 
-function show(msg){const q=S.qs[S.i];
- let h=`<div class="m">שאלה ${S.i+1} מתוך ${S.qs.length}</div><div class="bar"><i style="width:${S.i/S.qs.length*100}%"></i></div>`;
- if(q.p)h+=`<div class="c en"><b>${q.p.t}</b><p>${q.p.x}</p></div>`;
- h+=`<div class="c">${msg?`<p class="bad">${msg}</p>`:""}<div class="en big">${esc(q.q)}</div>`;
- h+=q.type==="mcq"?q.o.map((o,k)=>`<button class="en" data-k="${k}">${esc(o)}</button>`).join(""):`<input id="in" autocomplete="off" autocapitalize="off" placeholder="Write your answer"><button class="p" id="go">בדיקה</button>`;
- app.innerHTML=h+"</div>";
- if(q.type==="mcq")app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>submit(q.o[b.dataset.k]));
- else{const i=$("#in"),g=()=>{if(i.value.trim())submit(i.value.trim())};i.focus();$("#go").onclick=g;i.onkeydown=e=>{if(e.key==="Enter")g()}}}
+function check(){const act=S.qs.filter(q=>!q.locked);
+ if(act.some(q=>!q.sel)){$("#msg").textContent="יש לענות על כל השאלות לפני הבדיקה 🙂";return}
+ $("#msg").textContent="";
+ act.forEach(q=>{q.att.push(q.sel);q.ok=norm(q.sel)===norm(q.a);if(q.ok){q.locked=true;if(S.ph===1)q.first=true}else q.wrong=true});
+ const bad=S.qs.filter(q=>!q.ok);
+ if(S.ph===1&&bad.length){S.ph=2;bad.forEach(q=>q.sel=null);S.qs.forEach((q,i)=>fillQ(i));$("#chk").textContent="בדיקה שנייה אחרי תיקון";$("#q"+S.qs.indexOf(bad[0])).scrollIntoView({behavior:"smooth",block:"center"});return}
+ S.ph=3;S.qs.forEach((q,i)=>fillQ(i));$("#chk").hidden=true;finish()}
 
-function submit(v){const q=S.qs[S.i];S.cur.push(v);const ok=chk(q,v),first=ok&&S.cur.length===1;
- if(!ok&&S.cur.length===1)return show("🤔 לא בדיוק. רמז: "+q.hint+" נסי שוב:");
- S.res.push({topic:q.topic,q:q.q,att:S.cur,a:q.a,first,fin:ok});S.cur=[];
- const last=S.i===S.qs.length-1;
- app.innerHTML=`<div class="c"><p class="${ok?"ok":"bad"}">${ok?(first?"✅ נכון! כל הכבוד":"✅ נכון, יופי שהצלחת!"):"❌ התשובה הנכונה: <b class='en'>"+esc(q.a)+"</b>"}</p><p class="m">💡 ${q.ex}</p><button class="p" id="nx">${last?"לסיום ולדוח":"השאלה הבאה"}</button></div>`;
- $("#nx").onclick=()=>{S.i++;last?end():show()}}
-
-function end(){const res=S.res,n=res.length,f=res.filter(x=>x.first).length,fin=res.filter(x=>x.fin).length,mins=Math.max(1,Math.round((Date.now()-S.t0)/6e4));
- const hist=store.get("hist",[]);hist.push({ts:Date.now(),date:today,res:res.map(x=>({topic:x.topic,first:x.first}))});store.set("hist",hist.slice(-60));
- const bad=res.filter(x=>!x.first),tp={};
- res.forEach(x=>{(tp[x.topic]=tp[x.topic]||[0,0])[1]++;if(!x.first)tp[x.topic][0]++});
- const text=[`📊 דוח תרגול אנגלית ${today}`,`ציון בניסיון ראשון: ${f}/${n} | עם תיקון: ${fin}/${n} | זמן: כ-${mins} דקות`,"",
-  bad.length?`טעויות (${bad.length}):`:"אין טעויות היום 🎉",...bad.map(x=>`❌ ${x.q}\n   ענתה: ${x.att.join(" ← ")}\n   נכון: ${x.a}\n   נושא: ${x.topic}`),
-  "","לפי נושא (טעויות/שאלות):",...Object.entries(tp).map(([t,[a,b]])=>`• ${t}: ${a}/${b}`)].join("\n");
- app.innerHTML=`<div class="c"><h2>🎉 סיימת!</h2><p>${fin} מתוך ${n} נכונות (${f} בניסיון ראשון)</p></div><div class="c"><b>דוח להורה</b><pre id="rp"></pre><label class="m">מספר וואטסאפ של ההורה עם קידומת מדינה (נשמר במכשיר)</label><input id="pn" inputmode="numeric" placeholder="9725XXXXXXXX"><a id="wa" class="btn" target="_blank" rel="noopener">📲 שליחת הדוח בוואטסאפ</a></div>`;
+function finish(){const Q=S.qs,n=Q.length,f=Q.filter(q=>q.first).length,fin=Q.filter(q=>q.ok).length,mins=Math.max(1,Math.round((Date.now()-S.t0)/6e4));
+ const hist=store.get("hist",[]);hist.push({ts:Date.now(),res:Q.map(q=>({topic:q.topic,first:!!q.first}))});store.set("hist",hist.slice(-60));
+ const bad=Q.filter(q=>!q.first),tp={},L="━━━━━━━━━━━━━━";
+ Q.forEach(q=>{(tp[q.topic]=tp[q.topic]||[0,0])[1]++;if(!q.first)tp[q.topic][0]++});
+ const worst=Object.entries(tp).sort((a,b)=>b[1][0]-a[1][0])[0];
+ const text=["📊 דוח תרגול אנגלית",`📅 ${new Date().toLocaleDateString("he-IL")}`,L,
+  `✅ ניסיון ראשון: ${f}/${n} (${Math.round(f/n*100)}%)`,`🔁 אחרי תיקון: ${fin}/${n}`,`⏱️ זמן: כ-${mins} דקות`,L,"📚 לפי נושא (טעויות/שאלות):",
+  ...Object.entries(tp).map(([t,[a,b]])=>`• ${t}: ${a}/${b}`),L,
+  bad.length?`❌ טעויות (${bad.length}):`:"🎉 אין טעויות היום!",
+  ...bad.map((q,i)=>`\n${i+1}) ${q.sec==="g"?"דקדוק":"הבנת הנקרא"} · ${q.topic}\nשאלה: ${q.q}\nענתה: ${q.att.join(" ← ")}${q.ok?" (תוקן)":" (לא תוקן)"}\nנכון: ${q.a}\nהסבר: ${q.ex}`),
+  ...(bad.length?[L,`💡 לחיזוק: ${worst[0]}`]:[])].join("\n");
+ $("#rep").innerHTML=`<div class="c"><h2>🎉 סיימת!</h2><p>${fin} מתוך ${n} נכונות (${f} בניסיון ראשון)</p><b>הדוח להורה</b><pre id="rp"></pre><label class="m">מספר וואטסאפ של ההורה עם קידומת מדינה (נשמר במכשיר)</label><input id="pn" inputmode="numeric" placeholder="9725XXXXXXXX"><a id="wa" class="btn" target="_blank" rel="noopener">📲 שליחת הדוח בוואטסאפ</a><p class="m">בלחיצה נפתח וואטסאפ עם הדוח מוכן, ורק צריך ללחוץ שליחה.</p></div>`;
  $("#rp").textContent=text;const pn=$("#pn");pn.value=store.get("pn","");
- const up=()=>{store.set("pn",pn.value);$("#wa").href="https://wa.me/"+pn.value.replace(/\D/g,"")+"?text="+encodeURIComponent(text)};pn.oninput=up;up()}
-home();
+ const up=()=>{store.set("pn",pn.value);$("#wa").href="https://wa.me/"+pn.value.replace(/\D/g,"")+"?text="+encodeURIComponent(text)};pn.oninput=up;up();
+ $("#rep").scrollIntoView({behavior:"smooth"})}
+
+const pq=new URLSearchParams(location.search).get("p");if(pq)store.set("pn",pq);
+S={qs:build(),ph:1,t0:Date.now()};
+const box=i=>`<div class="c" id="q${i}"></div>`;
+app.innerHTML=`<div class="c"><h1>🎒 תרגול אנגלית יומי</h1><p class="m">${new Date().toLocaleDateString("he-IL")} · 14 שאלות אמריקאיות · בחרי תשובה בכל שאלה ולחצי בדיקה בסוף העמוד</p></div><h2>דקדוק</h2>${S.qs.slice(0,8).map((q,i)=>box(i)).join("")}<h2>הבנת הנקרא</h2><div class="c en"><b>${P.t}</b><p>${P.x}</p></div>${S.qs.slice(8).map((q,i)=>box(i+8)).join("")}<p id="msg" class="bad"></p><button class="p" id="chk">בדיקה</button><div id="rep"></div>`;
+S.qs.forEach((q,i)=>fillQ(i));$("#chk").onclick=check;
 </script></body></html>
