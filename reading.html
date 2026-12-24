@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>קריאה בקול</title>
+<style>
+body{margin:0 auto;max-width:560px;padding:16px;font:18px system-ui,Arial,sans-serif;color-scheme:light dark}
+#t{direction:ltr;text-align:left;line-height:1.8;border:1px solid #8886;border-radius:14px;padding:14px}
+button,a{display:block;box-sizing:border-box;width:100%;margin-top:10px;padding:13px;font:inherit;text-align:center;border-radius:12px;border:0;background:#2563eb;color:#fff;text-decoration:none}
+.miss{background:#f59e0b55;border-radius:4px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<h2>🎤 קריאה בקול</h2>
+<p>לחצי "התחלת הקראה", קראי את כל הקטע בקול ברור, ואז לחצי "סיימתי".</p>
+<div id="t"></div>
+<button id="go">🎤 התחלת הקראה</button>
+<button id="hear" hidden>🔊 להשמיע שוב</button>
+<p id="msg"></p>
+<div id="send" hidden><a id="wa" target="_blank" rel="noopener">📲 שליחה לאבא</a><a id="wb" target="_blank" rel="noopener">📲 שליחה לאמא</a></div>
+<script>
+const TEXT="Today is Tuesday. Noa and her brother Ben are at the library. The library is near their school. It is big and quiet. Noa has a book about dolphins. She likes sea animals. Ben has a funny book about a green frog. At four o’clock, their father comes to take them home.";
+const $=id=>document.getElementById(id);
+const norm=s=>s.toLowerCase().replace(/\b4(:00)?/g,"four ").replace(/[’']/g,"").replace(/[^a-z ]/g," ").split(/\s+/).filter(Boolean);
+const shown=TEXT.split(" ");
+$("t").innerHTML=shown.map(w=>`<span>${w}</span>`).join(" ");
+const target=norm(TEXT);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec,on=false,said="",tries=0,log=[];
+
+function matched(a,b){
+ const d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+ for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)d[i][j]=a[i]===b[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+ const hit=new Set();let i=0,j=0;
+ while(i<a.length&&j<b.length){if(a[i]===b[j]){hit.add(i);i++;j++}else if(d[i+1][j]>=d[i][j+1])i++;else j++}
+ return hit}
+
+function speak(){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(TEXT);u.lang="en-US";u.rate=.75;speechSynthesis.speak(u)}
+
+function result(){
+ if(!said.trim()){$("msg").textContent="לא שמעתי כלום. בדקי שהמיקרופון מאושר ונסי שוב.";return}
+ const hit=matched(target,norm(said)),score=Math.round(hit.size/target.length*100),ok=score>=75;
+ [...$("t").children].forEach((s,i)=>s.className=hit.has(i)?"":"miss");
+ tries++;log.push(score+"%");
+ if(ok)$("msg").textContent=`✅ כל הכבוד! קראת באופן ברור (${score}%).`;
+ else if(tries===2){$("msg").textContent=`(${score}%) עכשיו תקשיבי לקטע, ואז נסי שוב.`;$("hear").hidden=false;speak()}
+ else $("msg").textContent=`עוד לא מספיק ברור (${score}%). המילים המסומנות לא זוהו. נסי שוב.`;
+ if(ok||tries>=3){
+  const text=encodeURIComponent(`🎤 דוח קריאה בקול\n${new Date().toLocaleDateString("he-IL")}\nניסיונות: ${log.join(", ")}\n${ok?"✅ קראה באופן ברור":"❌ עדיין צריך תרגול"}`);
+  [["wa","pn"],["wb","pm"]].forEach(([a,k])=>{let n="";try{n=JSON.parse(localStorage.getItem(k))||""}catch(e){}$(a).href=`https://wa.me/${String(n).replace(/\D/g,"")}?text=${text}`});
+  $("send").hidden=false}
+}
+
+const q=new URLSearchParams(location.search);
+[["p","pn"],["m","pm"]].forEach(([a,k])=>{const v=q.get(a);if(v)try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}});
+
+if(!SR){$("go").hidden=true;$("msg").textContent="הדפדפן הזה לא תומך בזיהוי דיבור. פתחי ב-Chrome."}
+$("hear").onclick=speak;
+$("go").onclick=()=>{
+ if(on){on=false;rec.stop();return}
+ speechSynthesis.cancel();said="";on=true;
+ rec=new SR();rec.lang="en-US";rec.continuous=true;
+ rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)said+=" "+e.results[i][0].transcript};
+ rec.onerror=e=>{if(e.error!=="no-speech")on=false};
+ rec.onend=()=>{if(on){rec.start();return}$("go").textContent="🎤 התחלת הקראה";result()};
+ rec.start();$("go").textContent="⏹️ סיימתי";$("msg").textContent="מקשיב..."};
+</script>
+</body>
+</html>
